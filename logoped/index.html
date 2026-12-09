@@ -9,25 +9,30 @@
 </head>
 <body>
 <header>
-  <div class="brand" onclick="go('home')">🦉 Nutq-Bot</div>
+  <div class="brand" onclick="goHome()">🦉 Nutq-Bot</div>
   <div class="right">
     <span id="streak" class="badge" title="Ketma-ket kunlar">🔥 1</span>
+    <span id="goal" class="badge" title="Kunlik maqsad: 50 yulduz">🎯 0/50</span>
     <span id="stars" class="badge">⭐ 0</span>
     <button id="sndBtn" class="icon" onclick="toggleSound()" title="Ovoz">🔊</button>
     <span id="who" class="badge pointer" onclick="go('parent')">🙂</span>
     <span id="timer" class="badge">⏱ …</span>
-    <button class="btn small" onclick="openPay()">👑 Premium</button>
+    <button id="premBtn" class="btn small" onclick="openPay()">👑 Premium</button>
+    <button id="roleBtn" class="icon" onclick="switchRole()" title="Rolni almashtirish">🔄</button>
   </div>
 </header>
 <nav id="nav"></nav>
 <main id="view"></main>
-<footer>Nutq-Bot · defektologiya va logopediya mashqlari · 3–8 yosh</footer>
+<footer>Nutq-Bot · defektologiya va logopediya mashqlari · 3–12 yosh</footer>
 
 <div id="profile" class="overlay hidden">
   <div class="modal">
     <div class="big">🦉</div>
-    <h2>Salom! Ismingiz nima?</h2>
-    <input id="pname" maxlength="20" placeholder="Ismingizni yozing">
+    <h2>Tanishamiz!</h2>
+    <input id="pname" maxlength="30" placeholder="Ism" autocomplete="off">
+    <input id="psurname" maxlength="30" placeholder="Familiya" autocomplete="off">
+    <select id="page"><option value="">Yoshingiz</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+    <p id="perr" class="msg err"></p>
     <p>O'zingizga rasm tanlang:</p>
     <div id="avs"></div>
     <button class="btn" onclick="saveProfile()">Boshlaymiz! 🚀</button>
@@ -60,7 +65,28 @@
     <button class="btn" onclick="openBot()">💬 Botga o'tish</button>
   </div>
 </div>
+
+<div id="role" class="overlay hidden">
+  <div class="modal">
+    <div class="big">🦉</div>
+    <h2>Kim sifatida kirasiz?</h2>
+    <button class="btn role" onclick="chooseRole('teacher')">1️⃣ 👩‍🏫 O‘qituvchi<br><small>Defektolog / Maxsus pedagog · faqat bot ruxsati bilan</small></button>
+    <button class="btn green role" onclick="chooseRole('child')">2️⃣ 👨‍👩‍👧 Bola va ota-ona<br><small>Saytdagi hamma mashqlar ochiq</small></button>
+  </div>
+</div>
+
+<div id="tdenied" class="overlay hidden">
+  <div class="modal">
+    <div class="big">🔒</div>
+    <h2 id="tdTitle">O‘qituvchi bo‘limi yopiq</h2>
+    <p id="tdText"></p>
+    <button class="btn" onclick="enterTeacher()">🔄 Holatni tekshirish</button>
+    <button class="btn green" onclick="openBot()">💬 Botga o‘tish</button>
+    <button class="link" onclick="switchRole()">Boshqa yo‘nalishni tanlash</button>
+  </div>
+</div>
 <script src="tg-init.js"></script>
+<script src="analysis.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

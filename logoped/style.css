@@ -80,3 +80,49 @@ td,th{padding:8px 10px;border-bottom:1px solid #eee;text-align:left}
 select{padding:6px;border-radius:8px;font-size:1rem}
 #avs .tag{font-size:2rem}#avs .tag.on{background:var(--c4)}
 .lvl{display:flex;align-items:center;gap:10px}.lvl .bar{flex:1;margin:0}
+
+/* ---- rol tanlash va o'qituvchi paneli ---- */
+.role{display:block;width:100%;margin:10px 0;text-align:left;line-height:1.35}
+.role small{font-weight:400;opacity:.92}
+details.tm{background:#fff;border-radius:16px;padding:2px 16px;margin:10px 0;box-shadow:0 3px 8px #0001}
+details.tm summary{cursor:pointer;padding:12px 0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;list-style:none}
+details.tm summary::-webkit-details-marker{display:none}
+details.tm summary small{color:#777;flex-basis:100%}
+details.tm[open] summary{border-bottom:1px solid #eee}
+details.tm h3{margin:14px 0 4px;color:var(--c2)}
+details.tm ul{margin:0 0 12px;padding-left:20px}
+details.tm li{margin:5px 0;line-height:1.45}
+#tq{width:100%;padding:12px;font-size:1rem;border:2px solid #ccc;border-radius:12px;margin:8px 0}
+.note{font-size:.85rem;color:#777}
+
+/* ---- v2.2: maqsad, ovoz tahlili, yosh ---- */
+.goal{background:linear-gradient(135deg,#e3f6ff,#e6ffe9);border-radius:18px;padding:14px;margin:12px 0}
+.bar.big{height:16px;margin:8px 0}
+.card.soft{opacity:.78}
+.agetag{margin-top:8px;display:inline-block;background:#eef3fb;border-radius:10px;padding:2px 10px;font-size:.8rem;color:#555}
+.sylhint{font-size:1.2rem;color:var(--c2);margin:4px 0}
+.btn.mic{font-size:1.2rem;padding:14px 26px}
+.btn.rec{background:#e53935;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.meter{height:12px;background:#e6ecf7;border-radius:8px;overflow:hidden;margin:12px auto;max-width:320px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c3),var(--c4),var(--c1));transition:width .05s}
+.res{min-height:2rem;margin-top:8px}
+.resbig{font-size:2.6rem;font-weight:800}
+.tips{list-style:none;padding:0;margin:8px 0;text-align:left;display:inline-block}
+.tips li{margin:4px 0}
+.tipbox{background:#fff3cd;border-radius:12px;padding:10px;margin:8px 0;text-align:left}
+.tapcount{font-size:3rem;font-weight:800;margin:6px 0}
+.clapbtn{font-size:4.5rem;width:150px;height:150px;border-radius:50%;border:0;background:var(--c4);cursor:pointer;box-shadow:0 6px 0 #c9971c;touch-action:manipulation}
+.clapbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #c9971c}
+.msg.err{color:var(--c1)}
+.modal select{width:100%;padding:12px;font-size:1.1rem;border:2px solid #ccc;border-radius:12px;margin:8px 0;text-align:center}
+body[data-age="mini"] .opt{font-size:2.4rem;min-width:110px;padding:18px 24px}
+body[data-age="mini"] .q .pic{font-size:7.5rem}
+body[data-age="big"] .q .word{letter-spacing:2px}
+@media(max-width:520px){.right{flex-wrap:wrap}.badge{padding:5px 9px;font-size:.9rem}}
+
+/* Kichik va o'rta yoshdagilar uchun mukofot «sakrashi» */
+.pop{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.3);font-size:6rem;z-index:85;pointer-events:none;animation:popup 1s ease-out forwards}
+@keyframes popup{20%{transform:translate(-50%,-50%) scale(1.25);opacity:1}70%{transform:translate(-50%,-70%) scale(1);opacity:1}100%{transform:translate(-50%,-110%) scale(.9);opacity:0}}
+body[data-age="mini"] .pop{font-size:8rem}
+@media (prefers-reduced-motion:reduce){.pop{animation-duration:.01s}}

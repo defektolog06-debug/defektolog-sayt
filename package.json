@@ -1,6 +1,6 @@
 {
   "name": "nutq-bot",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Nutq-Bot: Telegram Mini App + server (Premium to'lov, bepul vaqt serverda)",
   "main": "server.js",
