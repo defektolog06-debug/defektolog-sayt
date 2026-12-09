@@ -21,6 +21,8 @@ const CARD_OWNER = env.CARD_OWNER || '';
 const PREMIUM_PRICE = Number(env.PREMIUM_PRICE || 15000);
 const PREMIUM_DAYS = Number(env.PREMIUM_DAYS || 30);
 const FREE_SECONDS = Number(env.FREE_SECONDS || 300);
+const REFERRAL_BONUS_RAW = Number(env.REFERRAL_BONUS_STARS || 20);
+const REFERRAL_BONUS_STARS = Number.isFinite(REFERRAL_BONUS_RAW) ? Math.max(1, Math.min(1000, Math.floor(REFERRAL_BONUS_RAW))) : 20;
 const ALLOW_GUESTS = env.ALLOW_GUESTS === '1'; // Telegramsiz brauzer uchun (faqat sinov)
 const USE_POLLING = env.USE_POLLING === '1';   // webhook o'rniga long polling
 const DATABASE_URL = env.DATABASE_URL;
@@ -110,6 +112,15 @@ async function initDb() {
       used_seconds INTEGER NOT NULL DEFAULT 0,
       last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS referrals (
+      referred_id BIGINT PRIMARY KEY,
+      referrer_id BIGINT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','credited')),
+      bonus_stars INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      credited_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS referrals_referrer_idx ON referrals (referrer_id, status);
   `);
 }
 
@@ -188,6 +199,17 @@ async function sendSiteButton(ctx) {
 }
 bot.start(async (ctx) => {
   if (!isPrivate(ctx)) return;
+  // Telegram deep-link: /start ref_<telegram_id>. Bitta foydalanuvchi faqat bir marta taklif bonusi keltiradi.
+  const payload = String(ctx.startPayload || '');
+  const refMatch = /^ref_(\d{5,20})$/.exec(payload);
+  if (refMatch && refMatch[1] !== String(ctx.from.id)) {
+    await pool.query(
+      `INSERT INTO referrals (referred_id, referrer_id)
+       SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM children WHERE telegram_id=$1)
+       ON CONFLICT (referred_id) DO NOTHING`,
+      [String(ctx.from.id), refMatch[1]]
+    ).catch((e) => console.error('Referral saqlanmadi:', e.message));
+  }
   await ctx.reply(
     `Assalomu alaykum, ${ctx.from.first_name || 'do‘stim'}! 🦉\n\nNutq-Botga xush kelibsiz! Saytga kirish uchun pastdagi katta tugmani bosing. Keyingi safar ham Telegram menyusidagi «🚀 Sayt» tugmasidan foydalanishingiz mumkin.\n\n👨‍👩‍👧 Bola va ota-ona — barcha mashqlar ochiq.\n👩‍🏫 O‘qituvchi — admin ruxsati bilan.`,
     Markup.inlineKeyboard([
@@ -615,13 +637,14 @@ api.get('/teacher/methods', async (req, res, next) => {
 api.get('/progress', async (req, res, next) => {
   try {
     const id = req.tgUser.id;
-    const [child, today, tot] = await Promise.all([
+    const [child, today, tot, bonus] = await Promise.all([
       getChild(id), todayStars(id),
-      pool.query(`SELECT COALESCE(SUM(stars),0)::int AS n FROM activity WHERE telegram_id=$1 AND key<>'goal'`, [String(id)])
+      pool.query(`SELECT COALESCE(SUM(stars),0)::int AS n FROM activity WHERE telegram_id=$1 AND key<>'goal'`, [String(id)]),
+      pool.query(`SELECT COALESCE(SUM(bonus_stars),0)::int AS n FROM referrals WHERE referrer_id=$1 AND status='credited'`, [String(id)])
     ]);
     res.json({
       profile: child ? { name: child.first_name, surname: child.last_name, age: child.age, av: child.avatar || '🙂' } : null,
-      todayStars: today, totalStars: tot.rows[0].n, goal: ACT.DAILY_GOAL
+      todayStars: today, totalStars: tot.rows[0].n, bonusStars: bonus.rows[0].n, goal: ACT.DAILY_GOAL
     });
   } catch (e) { next(e); }
 });
@@ -629,12 +652,37 @@ api.post('/profile', async (req, res, next) => {
   try {
     const p = ACT.validateProfile(req.body);
     if (!p) return res.status(400).json({ error: 'bad_profile' });
-    await pool.query(
-      `INSERT INTO children (telegram_id, first_name, last_name, age, avatar) VALUES ($1,$2,$3,$4,$5)
-       ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, last_name=EXCLUDED.last_name,
-         age=EXCLUDED.age, avatar=EXCLUDED.avatar, updated_at=NOW()`,
-      [String(req.tgUser.id), p.name, p.surname, p.age, p.av]);
-    res.json({ ok: true });
+    const client = await pool.connect();
+    let referralBonus = 0;
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `INSERT INTO children (telegram_id, first_name, last_name, age, avatar) VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (telegram_id) DO UPDATE SET first_name=EXCLUDED.first_name, last_name=EXCLUDED.last_name,
+           age=EXCLUDED.age, avatar=EXCLUDED.avatar, updated_at=NOW()`,
+        [String(req.tgUser.id), p.name, p.surname, p.age, p.av]);
+      const credited = await client.query(
+        `UPDATE referrals SET status='credited', bonus_stars=$2, credited_at=NOW()
+         WHERE referred_id=$1 AND status='pending' RETURNING referrer_id`,
+        [String(req.tgUser.id), REFERRAL_BONUS_STARS]);
+      referralBonus = credited.rowCount ? REFERRAL_BONUS_STARS : 0;
+      await client.query('COMMIT');
+    } catch (e) { await client.query('ROLLBACK'); throw e; }
+    finally { client.release(); }
+    res.json({ ok: true, referralBonus });
+  } catch (e) { next(e); }
+});
+
+// --- Taklif havolasi va reklama statistikasi ---
+api.get('/referrals', async (req, res, next) => {
+  try {
+    const id = String(req.tgUser.id);
+    const r = await pool.query(
+      `SELECT COUNT(*) FILTER (WHERE status='credited')::int AS joined,
+              COALESCE(SUM(bonus_stars) FILTER (WHERE status='credited'),0)::int AS bonus
+       FROM referrals WHERE referrer_id=$1`, [id]);
+    const link = BOT_USERNAME ? `https://t.me/${BOT_USERNAME}?start=ref_${id}` : '';
+    res.json({ link, joined: r.rows[0].joined, bonusStars: r.rows[0].bonus, rewardPerInvite: REFERRAL_BONUS_STARS });
   } catch (e) { next(e); }
 });
 

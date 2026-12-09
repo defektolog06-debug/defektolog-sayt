@@ -234,11 +234,11 @@ function go(id){
   const acts = orderedKeys().map(k=>[k,ACTS[k][0]+' '+ACTS[k][1]]);
   const tabs = TOK
     ? [['tm','📚 Metodika'],['home','🏠 Mashqlar']].concat(ADMIN?[['admin','🛡 Admin']]:[],acts,[['parent','📊 Natijalar']])
-    : [['home','🏠 Bosh']].concat(acts,[['stickers','🎁 Stikerlar'],['parent','👨‍👩‍👧 Ota-ona']]);
+    : [['home','🏠 Bosh']].concat(acts,[['stickers','🎁 Stikerlar'],['referrals','📢 Reklama'],['parent','👨‍👩‍👧 Ota-ona']]);
   $('#nav').innerHTML = tabs.map(([k,l])=>`<button class="${k===id?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
   $('#view').innerHTML='';
   if(ACTS[id]) begin();
-  if(id==='tm') teacherPanel(); else if(id==='admin') adminPanel(); else if(id==='home') home(); else if(id==='stickers') stickers(); else if(id==='parent') parent(); else ACTS[id][3]();
+  if(id==='tm') teacherPanel(); else if(id==='admin') adminPanel(); else if(id==='home') home(); else if(id==='stickers') stickers(); else if(id==='referrals') referrals(); else if(id==='parent') parent(); else ACTS[id][3]();
   window.scrollTo(0,0);
 }
 
@@ -608,6 +608,23 @@ function stickers(){
   <div class="stickers">${STICKERS.map((s,i)=>i<un?`<div class="st">${s}</div>`:`<div class="st lock">${s}<small>${(i+1)*10} ⭐</small></div>`).join('')}</div>`;
 }
 
+/* ---------- Taklif orqali reklama ---------- */
+async function referrals(){
+  $('#view').innerHTML='<h1>📢 Nutq-Botni tavsiya qiling</h1><div class="panel">Yuklanmoqda…</div>';
+  try{
+    const r=await api('referrals');
+    const shareText='Nutq-Bot — bolalar uchun qiziqarli nutq va logopediya mashqlari! Saytga mening havolam orqali kiring:';
+    const shareUrl='https://t.me/share/url?url='+encodeURIComponent(r.link)+'&text='+encodeURIComponent(shareText);
+    $('#view').innerHTML=`<h1>📢 Reklama va takliflar</h1>
+      <div class="panel"><h2>🎁 Do‘stingizni taklif qiling!</h2><p>Shaxsiy havolangizni Telegram, Instagram yoki boshqa joylarda ulashing. Yangi foydalanuvchi havolangiz orqali kirib, profilini to‘ldirsa, sizga <b>+${r.rewardPerInvite} ⭐</b> beriladi.</p>
+      ${r.link?`<div class="sharelink" style="overflow-wrap:anywhere;padding:12px;background:var(--soft,#f3f5f8);border-radius:12px;margin:12px 0">${esc(r.link)}</div><div class="row"><button class="btn" onclick="copyReferral('${esc(r.link)}')">🔗 Havolani nusxalash</button><button class="btn green" onclick="shareReferral('${esc(shareUrl)}')">📤 Ulashish</button></div>`:'<p class="note">Bot username sozlanmagan. Railway Variables ichida BOT_USERNAME ni kiriting.</p>'}</div>
+      <div class="grid"><div class="panel"><div class="em">👥</div><h2>${r.joined}</h2><p>Taklifingiz orqali qo‘shilganlar</p></div><div class="panel"><div class="em">⭐</div><h2>${r.bonusStars}</h2><p>Jami bonus yulduzlar</p></div></div>
+      <div class="panel"><h3>Qanday bonus olasiz?</h3><p>1. Havolani ulashing.</p><p>2. Do‘stingiz havola orqali botga kirsin.</p><p>3. Profilini to‘ldirsin.</p><p>4. Sizga ${r.rewardPerInvite} ⭐ avtomatik qo‘shiladi.</p><small>Har bir yangi foydalanuvchi uchun bonus faqat bir marta beriladi.</small></div>`;
+  }catch(e){ $('#view').innerHTML='<h1>📢 Reklama</h1><div class="panel">Ma’lumotlarni yuklab bo‘lmadi. Telegram ichidan qayta urinib ko‘ring.</div>'; }
+}
+function copyReferral(link){ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(()=>toast('Havola nusxalandi!')).catch(()=>toast('Havolani belgilang va nusxalang.')); else toast('Havolani belgilang va nusxalang.'); }
+function shareReferral(url){ if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openTelegramLink) Telegram.WebApp.openTelegramLink(url); else window.open(url,'_blank'); }
+
 /* ---------- Ota-ona paneli ---------- */
 function parent(){
   const keys=Object.keys(ACTS).filter(k=>QZ[k]||['syll','memory','clap','record','anagram'].includes(k));
@@ -657,7 +674,7 @@ function saveProfile(){
   if(!surname) return $('#perr').textContent='Familiyangizni yozing.';
   if(!(age>=3&&age<=12)) return $('#perr').textContent='Yoshingizni tanlang (3–12).';
   P={name,surname,age,av:chosenAv}; store.set('profile',P); store.set('profile_sync',false);
-  $('#who').textContent=P.av+' '+P.name; $('#profile').classList.add('hidden'); applyAge(); syncProfile(); go('home');
+  $('#who').textContent=P.av+' '+P.name; $('#profile').classList.add('hidden'); applyAge(); syncProfile().then(async()=>{ try{ const pr=await api('progress'); const serverStars=(pr.totalStars||0)+(pr.bonusStars||0); if(serverStars>stars){ stars=serverStars; store.set('stars',stars); $('#stars').textContent='⭐ '+stars; } }catch(e){} }); go('home');
 }
 
 /* ---------- Tekin vaqt va Premium (holat SERVERDA saqlanadi) ---------- */
@@ -817,6 +834,7 @@ async function enterChild(){
       if(pr.profile && !(P&&P.age&&P.surname)){ P=pr.profile; store.set('profile',P); $('#who').textContent=P.av+' '+P.name; applyAge(); }
       else if(!pr.profile && P&&P.age&&P.surname) syncProfile();
       const d=dStars(); if(pr.todayStars>d.n){ d.n=pr.todayStars; store.set('dstars',d); }
+      const serverStars=(pr.totalStars||0)+(pr.bonusStars||0); if(serverStars>stars){ stars=serverStars; store.set('stars',stars); $('#stars').textContent='⭐ '+stars; }
     }catch(e){}
     flushPending();
   } else if(CFG.guestsAllowed){

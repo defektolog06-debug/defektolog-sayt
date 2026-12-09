@@ -1,4 +1,4 @@
-# Nutq-Bot (v2.3)
+# Nutq-Bot (v2.5)
 
 Uchta arxiv (sayt, miniapp, premium-ready) bitta loyihaga birlashtirildi.
 
@@ -20,6 +20,15 @@ Saytga kirganda ikki yo'nalish tanlanadi:
 - Admin o'zi ham o'qituvchi bo'limini sinab ko'ra oladi.
 - Himoya serverda: rolni brauzerda o'zgartirish yordam bermaydi, chunki `/api/teacher/*` har so'rovda Telegram imzosi va bazadagi `teachers` jadvalini tekshiradi.
 - O'qituvchi rejimida bepul vaqt taymeri va Premium talab qilinmaydi.
+
+## Yangiliklar (v2.5) — reklama va taklif bonusi
+- Bola/ota-ona menyusida **📢 Reklama** bo‘limi qo‘shildi.
+- Har bir foydalanuvchiga `https://t.me/<BOT_USERNAME>?start=ref_<telegram_id>` ko‘rinishidagi shaxsiy taklif havolasi beriladi.
+- Yangi foydalanuvchi havola orqali botga kirib, profilini to‘ldirganda taklif qilgan odamga standart **20 ⭐** bonus beriladi.
+- Takliflar soni va jami bonus yulduzlar alohida ko‘rsatiladi; havolani nusxalash va Telegram orqali ulashish mumkin.
+- Taklif va bonuslar PostgreSQL'da saqlanadi; har bir Telegram foydalanuvchisi uchun faqat bir marta hisoblanadi.
+- Bonus miqdorini Railway Variables'dagi `REFERRAL_BONUS_STARS` orqali o‘zgartirish mumkin (standart 20).
+- Taklif havolasi to‘g‘ri ishlashi uchun `BOT_USERNAME` ni username sifatida, `@` belgisiz kiriting.
 
 ## Yangiliklar (v2.3)
 **Yoshga qarab yanada qiziqarli**
