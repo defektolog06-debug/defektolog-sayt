@@ -179,19 +179,27 @@ const teacherLimit = createLimiter({ windowMs: 10 * 60_000, max: 3 });
 const awaitingTeacher = new Map();   // telegram_id -> { specialty, ts } (xotirada; 30 daqiqadan keyin eskiradi)
 const AWAIT_MS = 30 * 60_000;
 
+async function sendSiteButton(ctx) {
+  if (!isPrivate(ctx)) return;
+  return ctx.reply(
+    '🚀 Nutq-Bot saytiga kirish uchun quyidagi tugmani bosing. Sayt istalgan payt Telegram menyusidagi «🚀 Sayt» tugmasi orqali ham ochiladi.',
+    Markup.inlineKeyboard([[Markup.button.webApp('🚀 SAYTNI OCHISH', WEBAPP_URL)]])
+  );
+}
 bot.start(async (ctx) => {
   if (!isPrivate(ctx)) return;
   await ctx.reply(
-    `Assalomu alaykum, ${ctx.from.first_name || 'do‘stim'}! 🦉\n\nNutq-Botga xush kelibsiz. Saytga kirganda ikki yo‘nalishdan birini tanlaysiz:\n\n1️⃣ O‘qituvchi (Defektolog / Maxsus pedagog) — faqat admin ruxsati bilan. Ariza yuborish uchun pastdagi tugmani bosing.\n2️⃣ Bola va ota-ona — saytdagi hamma mashqlar ochiq.`,
+    `Assalomu alaykum, ${ctx.from.first_name || 'do‘stim'}! 🦉\n\nNutq-Botga xush kelibsiz! Saytga kirish uchun pastdagi katta tugmani bosing. Keyingi safar ham Telegram menyusidagi «🚀 Sayt» tugmasidan foydalanishingiz mumkin.\n\n👨‍👩‍👧 Bola va ota-ona — barcha mashqlar ochiq.\n👩‍🏫 O‘qituvchi — admin ruxsati bilan.`,
     Markup.inlineKeyboard([
-      [Markup.button.webApp('🚀 Saytni ochish', WEBAPP_URL)],
+      [Markup.button.webApp('🚀 SAYTNI OCHISH', WEBAPP_URL)],
       [Markup.button.callback('👩‍🏫 O‘qituvchi sifatida ariza', 'teacher_apply')],
       [Markup.button.callback('👑 Premium olish', 'show_premium')],
       [Markup.button.callback('📅 Premium holati', 'my_status')]
     ])
   );
 });
-bot.help((ctx) => ctx.reply('Buyruqlar:\n/start — Saytni ochish\n/teacher — O‘qituvchi (Defektolog / Maxsus pedagog) arizasi\n/natija — bugungi natijam\n/premium — Premium to‘lovi\n/status — Premium holati'));
+bot.command(['sayt', 'site'], sendSiteButton);
+bot.help((ctx) => ctx.reply('Buyruqlar:\n/start yoki /sayt — Saytni ochish\n/teacher — O‘qituvchi (Defektolog / Maxsus pedagog) arizasi\n/natija — bugungi natijam\n/premium — Premium to‘lovi\n/status — Premium holati'));
 bot.command('premium', (ctx) => isPrivate(ctx) && ctx.reply(paymentText()));
 bot.action('show_premium', async (ctx) => { await ctx.answerCbQuery(); await ctx.reply(paymentText()); });
 bot.command('status', async (ctx) => isPrivate(ctx) && ctx.reply(await statusText(ctx.from.id)));
@@ -699,6 +707,15 @@ app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'logoped', 'index.
     await initDb();
     try { const lv = await pool.query(`SELECT value FROM app_settings WHERE key='live'`); if (lv.rowCount) liveOn = lv.rows[0].value === '1'; } catch (e) { console.error(e.message); }
     const server = app.listen(PORT, '0.0.0.0', () => console.log(`Web server ${PORT}-portda ishga tushdi`));
+    // Telegram chatining pastki menyusida saytga doimiy kirish tugmasi.
+    try {
+      await bot.telegram.callApi('setChatMenuButton', {
+        menu_button: { type: 'web_app', text: '🚀 Sayt', web_app: { url: WEBAPP_URL } }
+      });
+      console.log('Telegram menyusiga sayt tugmasi qo‘shildi');
+    } catch (e) {
+      console.error('Sayt menyu tugmasini o‘rnatib bo‘lmadi:', e.message);
+    }
     if (USE_POLLING) {
       await bot.telegram.deleteWebhook();
       bot.launch().catch((e) => { console.error('Bot to‘xtadi:', e); process.exit(1); }); // launch() to'xtaguncha qaytmaydi — await qilinmaydi
