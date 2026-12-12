@@ -2,6 +2,13 @@
 
 Uchta arxiv (sayt, miniapp, premium-ready) bitta loyihaga birlashtirildi.
 
+## Yangiliklar (v2.6) — tarjimon (UZ / RU)
+- Tepada 🇺🇿 UZ tugmasi: bosilganda til O‘zbekcha ⇄ Русский bo‘lib almashadi (tanlov saqlanadi; birinchi kirishda Telegram tili rus bo‘lsa shu til tanlanadi).
+- Matn va **ovoz** birga o‘zgaradi: «🔊 Tinglash» so‘zni tanlangan tilda (rus TTS ovozida) o‘qiydi, so‘z o‘zi ham tarjima qilinadi.
+- `logoped/i18n.js` — lug‘at va tarjima mexanizmi. Yangi so‘z qo‘shish: `RAW` ichiga `o‘zbekcha|русский|english` (3-ustun ishlatilmaydi) qatori.
+- O‘zbek imlosiga bog‘liq mashqlar (Nutq, Ayt va tekshir, Harfni top, Tovush qayerda, Bo‘g‘in, So‘z tuz, Harfni to‘ldir, To‘g‘ri yoz, Harf yozish, Topishmoq) RU da yashiriladi.
+- Hali tarjima qilinmagan: Ota-ona, Stikerlar, Reklama, O‘qituvchi/Admin bo‘limlari va nafas mashqi ichki matnlari (o‘zbekcha qoladi).
+
 ## Tuzilma
 - `server.js` — Express + Telegram bot (webhook) + PostgreSQL
 - `lib/` — Telegram imzo tekshiruvi, tezlik cheklovchi
